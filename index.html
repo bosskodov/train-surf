@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>2D Train Surf</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1729;font-family:system-ui,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud,#shop,#msg{display:none}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.pill,.card button,.pad button{color:#fff;font-weight:800;border-radius:11px;cursor:pointer}
+.pill{background:#1d64dc;padding:5px 10px;border-radius:999px;font-size:12px}
+#bars{position:fixed;top:42px;left:50%;transform:translateX(-50%);width:min(300px,92vw);display:none;gap:5px;flex-direction:column;background:rgba(11,27,56,.85);padding:6px 10px;border-radius:10px;color:#fff;font-size:11px;font-weight:700}
+.row{display:flex;align-items:center;gap:6px}
+.bar{height:8px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;flex:1}
+.fill{height:100%;background:#38bdf8}
+#msg{position:fixed;top:94px;left:50%;transform:translateX(-50%);background:#1d64dc;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;color:#fff;z-index:30}
+.pad{position:fixed;bottom:6px;left:6px;right:6px;display:flex;justify-content:space-between;gap:6px;pointer-events:auto}
+.grp{display:flex;flex-direction:column;gap:5px}
+.btnRow{display:flex;gap:5px}
+.pad button{background:#1d64dc;border:1px solid rgba(255,255,255,.4);padding:8px 10px;font-size:11px;touch-action:none}
+.hold{background:#0284c7!important}.panto{background:#ea580c!important}.upgBtn{background:#2563eb!important}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(7,17,36,.82);padding:16px;z-index:20}
+.card{max-width:340px;width:100%;background:linear-gradient(160deg,#1548a6,#1e66e0);border-radius:20px;padding:18px;color:#fff;text-align:center;border:1px solid rgba(255,255,255,.5)}
+.card button{width:100%;margin-top:10px;padding:11px;font-size:14px;background:#2f86ff;border:1px solid rgba(255,255,255,.45)}
+.sRow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(8,24,60,.55);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:8px 10px;margin-bottom:8px;text-align:left;font-size:12px}
+.buy{width:auto!important;margin:0!important;padding:7px 10px!important;background:#38bdf8!important;color:#081b38!important}
+</style>
+</head>
+<body>
+<div class="ov" id="startOv">
+  <div class="card">
+    <h2 style="margin:0 0 8px">2D Train Surf</h2>
+    <div style="font-size:13px">Иди к поезду, жми «ЗАЦЕП / КРЫША», держи баланс, шатай пантограф, качайся и гони по станциям.</div>
+    <button id="startBtn" type="button">ПОГНАЛИ</button>
+  </div>
+</div>
+<div class="ov" id="shop">
+  <div class="card">
+    <h2 style="margin:0 0 4px">Прокачка</h2>
+    <div id="sPts" style="font-size:12px;margin-bottom:10px">Очки: 0</div>
+    <div class="sRow"><div><b id="tBal">Баланс (Ур.1)</b><br><small>Меньше качает и сильнее удержание</small></div><button class="buy" id="bBal" type="button">100</button></div>
+    <div class="sRow"><div><b id="tShk">Ток (Ур.1)</b><br><small>Медленнее греет и реже бьёт током</small></div><button class="buy" id="bShk" type="button">120</button></div>
+    <div class="sRow"><div><b id="tGrp">Хватка (Ур.1)</b><br><small>Устойчивее при зацепе и рывках</small></div><button class="buy" id="bGrp" type="button">110</button></div>
+    <button id="closeShop" type="button" style="background:#0e3378">НАЗАД</button>
+  </div>
+</div>
+<div id="hud">
+  <div class="top">
+    <div class="pill" id="lvl">Ур.1 Реутово</div>
+    <div class="pill" id="goal">До Реутово: 300м</div>
+    <div class="pill" id="pts">Очки: 0</div>
+  </div>
+  <div id="bars">
+    <div class="row"><span>БАЛАНС</span><div class="bar"><div class="fill" id="bFill" style="width:50%"></div></div></div>
+    <div class="row"><span>ТОК</span><div class="bar"><div class="fill" id="eFill" style="width:0%;background:#f59e0b"></div></div></div>
+  </div>
+  <div class="pad">
+    <div class="grp">
+      <div class="btnRow"><button class="hold" id="hL" type="button">УДЕРЖ ◀</button><button class="hold" id="hR" type="button">УДЕРЖ ▶</button></div>
+      <div class="btnRow"><button id="mL" type="button">◀</button><button id="mR" type="button">▶</button><button class="upgBtn" id="openShop" type="button">ПРОКАЧКА</button></div>
+    </div>
+    <div class="grp">
+      <button class="panto" id="pan" type="button">ПАНТОГРАФ</button>
+      <div class="btnRow"><button id="jmp" type="button">ПРЫГ</button><button id="att" type="button">ЗАЦЕП / КРЫША</button></div>
+    </div>
+  </div>
+</div>
+<div id="msg"></div>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById("c"),ctx=c.getContext("2d");
+const stList=[
+  ["Реутово","#334155",140,.35],["Перово","#1e3a8a",165,.45],["Новогиреево","#254e7a",185,.55],
+  ["Новокосино","#451a03",205,.65],["Красносельская","#7f1d1d",220,.72],["Третьяковская","#78350f",235,.78],
+  ["ВДНХ","#14532d",245,.82],["ЦСКА","#172554",260,.88],["Китай-город","#581c87",270,.92],
+  ["Комсомольская","#6b21a8",280,.96],["Курская","#0f766e",290,1],["Павелецкая","#166534",300,1.04],
+  ["Таганская","#9a3412",310,1.08],["Белорусская","#1e40af",325,1.15]
+];
+const s={run:0,pause:0,lvl:1,goal:300,pts:0,u:{bal:1,shk:1,grp:1},mode:"plat",x:90,y:0,vy:0,w:24,h:42,dir:1,bal:0,heat:0,spark:0,shock:0,scroll:0};
+const k={L:0,R:0,hL:0,hR:0};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const say=t=>{const e=document.getElementById("msg");e.textContent=t;e.style.display="block";clearTimeout(say.t);say.t=setTimeout(()=>e.style.display="none",1400);};
+const fit=()=>{c.width=innerWidth;c.height=innerHeight;};fit();addEventListener("resize",fit);
+const lay=()=>{const rail=c.height-90,platW=Math.min(210,c.width*.38),platY=rail-52,trW=Math.min(380,Math.max(200,c.width*.52)),trH=82,trX=Math.max(platW-20,(c.width-trW)*.55);return{rail,platY,platW,trX,trY:rail-trH,trW,trH};};
+const toPlat=m=>{const l=lay();s.mode="plat";s.x=l.platW-48;s.y=l.platY-s.h;s.vy=0;s.bal=0;s.heat=0;if(m)say(m);};toPlat();
+const cost=(b,lv)=>Math.round(b*Math.pow(1.4,lv-1));
+const syncShop=()=>{
+  document.getElementById("sPts").textContent="Очки: "+Math.floor(s.pts);
+  for(const [id,key,base,lbl] of [["tBal","bal",100,"Баланс"],["tShk","shk",120,"Ток"],["tGrp","grp",110,"Хватка"]]){
+    document.getElementById(id).textContent=`${lbl} (Ур.${s.u[key]})`;
+    document.getElementById("b"+key[0].toUpperCase()+key.slice(1)).textContent=cost(base,s.u[key]);
+  }
+};
+const buy=(key,base,lbl)=>{const p=cost(base,s.u[key]);if(s.pts<p)return say("Нужно "+p+" очков");s.pts-=p;s.u[key]++;syncShop();say(lbl+" прокачан до ур."+s.u[key]);};
+const attach=()=>{
+  if(!s.run||s.pause)return;const l=lay();
+  if(s.mode==="plat"){if(s.x+s.w<l.trX-35)return say("Подойди к поезду!");s.mode="side";s.x=l.trX-s.w+4;s.y=l.trY+24;s.pts+=25;say("Зацепился! Жми ещё раз — на крышу");}
+  else if(s.mode==="side"){s.mode="roof";s.x=clamp(s.x,l.trX+10,l.trX+l.trW-s.w-10);s.y=l.trY-s.h;s.pts+=35;say("На крыше! Держи баланс");}
+  else{s.mode="side";s.y=l.trY+24;s.bal=0;}
+};
+const panto=()=>{
+  if(!s.run||s.pause)return;if(s.mode!=="roof")return say("Залезь на крышу!");
+  const sr=(s.u.shk-1)*.12,br=(s.u.bal-1)*.08;
+  s.heat=clamp(s.heat+Math.max(12,25*(1-sr)),0,100);s.spark=.25;s.pts+=25+s.lvl*8;
+  s.bal=clamp(s.bal+(Math.random()<.5?-1:1)*.32*(1-br),-1.2,1.2);
+  if(Math.random()<clamp(.5-sr,.18,.9)){s.shock=.35;say("⚡ Удар током!");}
+  if(s.heat>=100)toPlat("💥 Перегруз пантографа! Сорвало");
+};
+const bind=(id,key)=>{const el=document.getElementById(id);el.onpointerdown=e=>{e.preventDefault();k[key]=1;};addEventListener("pointerup",()=>k[key]=0);addEventListener("pointercancel",()=>k[key]=0);};
+bind("mL","L");bind("mR","R");bind("hL","hL");bind("hR","hR");
+document.getElementById("att").onclick=attach;document.getElementById("pan").onclick=panto;
+document.getElementById("jmp").onclick=()=>{if(!s.run||s.pause)return;if(s.mode==="side")attach();else if(s.y>=lay().platY-s.h-2||s.y>=lay().rail-s.h-2)s.vy=-420;};
+document.getElementById("openShop").onclick=()=>{if(!s.run)return;s.pause=1;syncShop();document.getElementById("shop").style.display="flex";};
+document.getElementById("closeShop").onclick=()=>{document.getElementById("shop").style.display="none";s.pause=0;};
+document.getElementById("bBal").onclick=()=>buy("bal",100,"Баланс");
+document.getElementById("bShk").onclick=()=>buy("shk",120,"Ток");
+document.getElementById("bGrp").onclick=()=>buy("grp",110,"Хватка");
+document.getElementById("startBtn").onclick=()=>{s.run=1;document.getElementById("startOv").style.display="none";document.getElementById("hud").style.display="block";toPlat("Иди к поезду и жми ЗАЦЕП / КРЫША");};
+addEventListener("keydown",e=>{
+  if(e.code==="ArrowLeft"||e.code==="KeyA")k.L=1;if(e.code==="ArrowRight"||e.code==="KeyD")k.R=1;
+  if(e.code==="KeyQ")k.hL=1;if(e.code==="KeyZ")k.hR=1;if(e.code==="KeyE")attach();
+  if(e.code==="KeyF")panto();if(e.code==="Space"||e.code==="KeyW")document.getElementById("jmp").onclick();
+});
+addEventListener("keyup",e=>{
+  if(e.code==="ArrowLeft"||e.code==="KeyA")k.L=0;if(e.code==="ArrowRight"||e.code==="KeyD")k.R=0;
+  if(e.code==="KeyQ")k.hL=0;if(e.code==="KeyZ")k.hR=0;
+});
+let prev=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  const [stName,stCol,spd,swayBase]=stList[(s.lvl-1)%stList.length],l=lay();
+  if(!s.pause){s.scroll=(s.scroll+(s.mode==="plat"?50:spd)*dt)%120;if(s.spark>0)s.spark=Math.max(0,s.spark-dt);if(s.shock>0)s.shock=Math.max(0,s.shock-dt);}
+  if(s.run&&!s.pause){
+    const mv=k.R-k.L,hold=(k.hR-k.hL)*(1.25+(s.u.bal-1)*.22)*dt;
+    const res=s.mode==="roof"?(s.u.bal-1)*.09:(s.u.grp-1)*.09;
+    const sway=swayBase*(1+(s.lvl-1)*.22)*Math.sin(now*.003)*Math.max(.4,1-res);
+    if(mv)s.dir=mv;
+    if(s.mode==="plat"){
+      document.getElementById("bars").style.display="none";
+      s.x=clamp(s.x+mv*180*dt,10,l.trX+l.trW-s.w);s.vy+=1200*dt;s.y+=s.vy*dt;
+      const fl=(s.x+s.w>10&&s.x<l.platW)?l.platY-s.h:l.rail-s.h;if(s.y>=fl){s.y=fl;s.vy=0;}
+    }else{
+      document.getElementById("bars").style.display="flex";
+      s.bal=clamp(s.bal+(sway*.8+mv*.5+(Math.random()-.5)*.6*Math.max(.4,1-res))*dt+hold,-1.2,1.2);
+      s.heat=Math.max(0,s.heat-(7+(s.u.shk-1)*2)*dt);s.goal-=spd*.25*dt;s.pts+=(20+s.lvl*6)*dt;
+      if(s.mode==="roof"){s.x=clamp(s.x+mv*120*dt,l.trX-6,l.trX+l.trW-s.w+6);s.y=l.trY-s.h;}
+      else s.y=l.trY+24+s.bal*12;
+      if(Math.abs(s.bal)>=1.15)toPlat("Не удержал баланс!");
+    }
+    if(s.goal<=0){s.pts+=120*s.lvl;s.lvl++;s.goal=280+s.lvl*75;s.heat=0;s.bal=0;say("Станция взята! Едем на "+stList[(s.lvl-1)%stList.length][0]);}
+    document.getElementById("lvl").textContent=`Ур.${s.lvl} ${stName}`;
+    document.getElementById("goal").textContent=`До ${stName}: ${Math.max(0,Math.ceil(s.goal))}м`;
+    document.getElementById("pts").textContent="Очки: "+Math.floor(s.pts);
+    document.getElementById("bFill").style.width=clamp((s.bal+1)*50,0,100)+"%";
+    document.getElementById("eFill").style.width=s.heat+"%";
+  }
+  ctx.clearRect(0,0,c.width,c.height);
+  ctx.fillStyle="#162d52";ctx.fillRect(0,0,c.width,l.rail);
+  ctx.fillStyle="rgba(255,255,255,.1)";for(let x=-s.scroll;x<c.width+120;x+=120)ctx.fillRect(x,60,22,l.rail-60);
+  ctx.fillStyle="#1e293b";ctx.fillRect(0,l.rail,c.width,c.height-l.rail);
+  ctx.fillStyle="#475569";ctx.fillRect(10,l.platY,l.platW,l.rail-l.platY);
+  const tx=l.trX+(s.run&&!s.pause?Math.sin(now*.003)*swayBase*7:0);
+  ctx.fillStyle=stCol;ctx.fillRect(tx,l.trY,l.trW,l.trH);
+  ctx.fillStyle="#38bdf8";ctx.fillRect(tx,l.trY+32,l.trW,10);
+  const px=tx+l.trW*.55,py=l.trY;ctx.strokeStyle="#e2e8f0";ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(px-14,py);ctx.lineTo(px,py-24);ctx.lineTo(px+14,py);ctx.stroke();
+  if(s.spark>0){ctx.fillStyle="#38bdf8";for(let i=0;i<6;i++)ctx.fillRect(px+Math.cos(i+now)*14,py-24+Math.sin(i+now)*14,4,4);}
+  ctx.save();ctx.translate(s.x+s.w/2,s.y+s.h/2);ctx.rotate(s.bal*.3);ctx.scale(s.dir,1);
+  ctx.fillStyle=s.shock>0?"#38bdf8":"#2563eb";ctx.fillRect(-10,-6,20,18);
+  ctx.fillStyle="#f1c27d";ctx.beginPath();ctx.arc(0,-14,8,0,7);ctx.fill();
+  ctx.fillStyle="#0f172a";ctx.fillRect(-1,-18,9,7);ctx.fillStyle="#fff";ctx.fillRect(2,-15,5,2);ctx.restore();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
